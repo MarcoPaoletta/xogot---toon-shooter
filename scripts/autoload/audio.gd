@@ -10,6 +10,8 @@ const MUSIC_DIR := "res://assets/audio/music/"
 @onready var _music: Array = [$MusicA, $MusicB]
 
 var _cache := {}
+var _pending := {}               # name -> path of a threaded load started at boot
+var _music_cache := {}           # name -> the loaded music stream, kept so a screen switch never reads it again
 var _flat_i := 0
 var _pos_i := 0
 var _music_i := 0
@@ -22,12 +24,35 @@ var _lowpass_tween: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_preload_all()
+
+
+## Starts a background load of every sound effect and music loop. Loading a WAV on its first play stalled the
+## frame (41 effects took 396 ms in all, the grenade launcher alone 85 ms), so a first kill or a first
+## explosion froze the game. ResourceLoader.list_directory also lists the remapped files of an exported game.
+func _preload_all() -> void:
+	for dir in [SFX_DIR, MUSIC_DIR]:
+		for f in ResourceLoader.list_directory(dir):
+			if f.get_extension() != "wav":
+				continue
+			var path: String = dir + f
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_pending[path] = true
+
+
+## The resource at `path`: from the boot preload when it was started, else loaded now.
+func _fetch(path: String) -> Resource:
+	if _pending.has(path):
+		_pending.erase(path)
+		var r := ResourceLoader.load_threaded_get(path)
+		if r:
+			return r
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 func _stream(name: String) -> AudioStream:
 	if not _cache.has(name):
-		var path := SFX_DIR + name + ".wav"
-		_cache[name] = load(path) if ResourceLoader.exists(path) else null
+		_cache[name] = _fetch(SFX_DIR + name + ".wav")
 	return _cache[name]
 
 
@@ -59,7 +84,9 @@ func play_music(name: String, fade := 0.8, level := 1.0) -> void:
 	var old: AudioStreamPlayer = _music[_music_i]
 	_music_i = 1 - _music_i
 	var new: AudioStreamPlayer = _music[_music_i]
-	var stream: AudioStreamWAV = load(MUSIC_DIR + name + ".wav").duplicate()
+	if not _music_cache.has(name):
+		_music_cache[name] = _fetch(MUSIC_DIR + name + ".wav")
+	var stream: AudioStreamWAV = _music_cache[name].duplicate()
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0
 	stream.loop_end = int(round(stream.get_length() * stream.mix_rate))

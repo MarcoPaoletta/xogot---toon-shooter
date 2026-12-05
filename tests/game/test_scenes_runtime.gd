@@ -27,7 +27,9 @@ func _run():
 	var bad := []
 	var checked := 0
 	var chars: Array = [a.get_node("Player"), a.get_node("ConceptDressing/BanditPose1"), a.get_node("ConceptDressing/BanditPose2")]
-	chars.append_array(a.get_node("Bandits").get_children())
+	# Hazmats carry no gun by design and are checked on their own below; a fast start can spawn the wave's
+	# Hazmat (its second spawn) before this test looks, so leave them out of the one-gun check.
+	chars.append_array(a.get_node("Bandits").get_children().filter(func(b): return not ("held_tank" in b)))
 	var hz: Node3D = a.get_node("WaveSpawner").bandit_scenes[1].instantiate()
 	a.get_node("Bandits").add_child(hz)
 	hz.global_position = Vector3(0, 0, -20)

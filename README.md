@@ -33,7 +33,18 @@ You start with the blaster, the pistol and the knife; the other eleven weapons a
 
 The game reports to Sentry through the official [Sentry Godot addon](https://github.com/getsentry/sentry-godot) 2.5.1 in `addons/sentry/`, configured in `project.godot` under `[sentry]`: the DSN, the release `toon-shooter@{app_version}` (from `application/config/version`), the scene tree attached to every event, and traces sampled at 100% in debug builds and 10% in release exports (`traces_sample_rate.release`). It starts automatically before any scene loads and needs no code to capture GDScript runtime errors, `push_error()` and native crashes, each with its GDScript stack trace.
 
-The addon is a native GDExtension, so it reports from Godot 4.7 on desktop and from exported builds, not from inside Xogot. That is why no game script names `SentrySDK`: everything goes through `scripts/telemetry.gd`, which does nothing when the SDK is not loaded, so the game runs the same in Xogot. On top of the automatic errors it sends one `scene.load` span per screen switch, and at the end of every run a `Run finished` log plus the `run_finished`, `run_score` and `run_wave_reached` metrics (won, wave, kills, score, time, weapons).
+The addon is a native GDExtension, so it reports from Godot 4.7 on desktop and from exported builds, not from inside Xogot. That is why no game script names `SentrySDK`: everything goes through `scripts/telemetry.gd`, which does nothing when the SDK is not loaded, so the game runs the same in Xogot. On top of the automatic errors it sends one `scene.load` span per screen switch, and at the end of every run a `Run finished` log plus the `run_finished`, `run_score` and `run_wave_reached` metrics (won, wave, kills, score, time, weapons). The SDK's automatic frame, rendering and memory metrics are on. They sample one frame a second, so `main.gd` also reports every frame slower than 50 ms as `frame_hitch` / `frame_hitch_ms`, tagged with the screen and whether a switch was under way.
+
+### No first-use stalls
+
+Godot builds a material's shader and GPU pipeline the first time the material is used, on the main thread. Measured in the running game, the first kill used to freeze for 299 ms (the first tracer, muzzle flash and impact), the cartoon explosion for 128 ms and the gas tank fire for 37 ms, and every sound was read from disk on its first play (41 files, 396 ms in all). Each of these is free the second time. So the game pays them once, where nobody sees them:
+
+- `scripts/fx/warm_up.gd` shows every effect, colour variant, enemy model and pickup once at boot, behind the black fader. The effects share their materials through static caches, so this covers the whole session.
+- `Audio` starts a background load of every sound effect and music loop at boot, and keeps the music loaded.
+- `main.gd` loads screens on a background thread during the fade and keeps them cached: back to the menu went from 1.9 to 3.5 s to one 80 ms frame behind black, into the arena from 1.3 s to under 0.3 s.
+- The weapon wheel renders its models once when it is created, instead of on the first Tab.
+
+When you add an effect, a material or a sound, add it to `warm_up.gd` (sounds are picked up on their own).
 
 ## The game design document
 

@@ -129,6 +129,9 @@ options/dsn="https://3edf27be9092e1cf4ed2f82539748641@o4512546511912960.ingest.u
 options/release="toon-shooter@{app_version}"
 options/attach_scene_tree=true
 options/tracing/traces_sample_rate=1.0
+auto_metrics/frame_metrics/enabled=true
+auto_metrics/rendering_metrics/enabled=true
+auto_metrics/memory_metrics/enabled=true
 options/tracing/traces_sample_rate.release=0.1
 
 [xogot]

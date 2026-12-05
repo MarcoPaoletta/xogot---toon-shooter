@@ -38,7 +38,7 @@ static func count(metric: String, value: int = 1, attributes: Dictionary = {}) -
 		s.metrics.count(metric, value, attributes)
 
 
-static func distribution(metric: String, value: float, attributes: Dictionary = {}) -> void:
+static func distribution(metric: String, value: float, attributes: Dictionary = {}, unit := "") -> void:
 	var s := sdk()
 	if s != null:
-		s.metrics.distribution(metric, value, "", attributes)
+		s.metrics.distribution(metric, value, unit, attributes)

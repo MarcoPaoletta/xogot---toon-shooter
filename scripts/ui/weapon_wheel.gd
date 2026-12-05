@@ -35,7 +35,10 @@ var _time_tween: Tween
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# Render the models once now, while the screen is still black from the scene switch: the first render of
+	# this viewport (its own lights and environment) stalled the first Tab press by 55 ms. It then stays
+	# disabled until the wheel opens.
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	models.texture = viewport.get_texture()
 	ring.draw.connect(_draw_ring)
 	for i in slots.size():
