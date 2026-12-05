@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Toon Shooter"
+config/version="2.0.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
@@ -124,6 +125,11 @@ anti_aliasing/quality/msaa_3d=2
 [sentry]
 
 schema_version=5
+options/dsn="https://3edf27be9092e1cf4ed2f82539748641@o4512546511912960.ingest.us.sentry.io/4512549774098432"
+options/release="toon-shooter@{app_version}"
+options/attach_scene_tree=true
+options/tracing/traces_sample_rate=1.0
+options/tracing/traces_sample_rate.release=0.1
 
 [xogot]
 

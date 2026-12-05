@@ -19,3 +19,8 @@ export_presets.cfg
 
 # a duplicate of scenes/ui/main_menu.tscn that the editor sometimes writes at the project root
 /main_menu.tscn
+
+# local editor tooling: the xo control addon (Windows and Linux binaries only) and the copies Godot makes of
+# GDExtension libraries while the editor runs on Windows
+addons/xo/
+addons/**/~*
