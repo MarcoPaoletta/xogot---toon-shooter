@@ -83,6 +83,13 @@ func run_complete(result: Dictionary) -> void:
 	runs += 1
 	last_result = result
 	save()
+	var stats := {"won": bool(result.get("won", false)), "wave_reached": int(result.get("wave_reached", 0)),
+		"kills": int(result.get("kills", 0)), "score": int(result.get("score", 0)),
+		"time_s": float(result.get("time", 0.0)), "weapons": int(result.get("weapons", 0))}
+	Telemetry.info("Run finished", stats)
+	Telemetry.count("run_finished", 1, {"won": stats.won, "wave_reached": stats.wave_reached})
+	Telemetry.distribution("run_score", stats.score, {"won": stats.won})
+	Telemetry.distribution("run_wave_reached", stats.wave_reached)
 	switch_to(RESULTS_SCENE)
 
 

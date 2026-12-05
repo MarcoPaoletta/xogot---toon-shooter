@@ -29,6 +29,12 @@ You start with the blaster, the pistol and the knife; the other eleven weapons a
 
 `sh tools/run_tests.sh` with the project open in Xogot runs every suite: the structural ones in `tests/editor/` through `xo test run --root res://tests/editor`, the behaviour ones in `tests/game/` inside a fresh live arena through `xo game eval` (camera, facing, weapons, bandit bounds, cover, crates, wheel, scenes, hazards), and the menu check (`tools/check_menu.py`). `python3 tools/gen_audio.py --verify` checks the three audio rules.
 
+### Error and crash reporting (Sentry)
+
+The game reports to Sentry through the official [Sentry Godot addon](https://github.com/getsentry/sentry-godot) 2.5.1 in `addons/sentry/`, configured in `project.godot` under `[sentry]`: the DSN, the release `toon-shooter@{app_version}` (from `application/config/version`), the scene tree attached to every event, and traces sampled at 100% in debug builds and 10% in release exports (`traces_sample_rate.release`). It starts automatically before any scene loads and needs no code to capture GDScript runtime errors, `push_error()` and native crashes, each with its GDScript stack trace.
+
+The addon is a native GDExtension, so it reports from Godot 4.7 on desktop and from exported builds, not from inside Xogot. That is why no game script names `SentrySDK`: everything goes through `scripts/telemetry.gd`, which does nothing when the SDK is not loaded, so the game runs the same in Xogot. On top of the automatic errors it sends one `scene.load` span per screen switch, and at the end of every run a `Run finished` log plus the `run_finished`, `run_score` and `run_wave_reached` metrics (won, wave, kills, score, time, weapons).
+
 ## The game design document
 
 The full spec lives in [`docs/GDD.md`](docs/GDD.md) (also as [`docs/GDD.pdf`](docs/GDD.pdf)). It is written for an implementing agent, not for a human reader, and that changes what goes in it.
@@ -63,7 +69,8 @@ The commit history of this repo follows the build order in section 13.2 one step
 | `docs/concept/concept.png` | the approved concept image, the acceptance test for the look |
 | `docs/evidence/` | the concept comparisons (`comparison-01` to `05`, `comparison-final`), one screenshot per wave of a full run, the results and overrun screens, every weapon firing, the weapon wheel, the yard from above (`yard-top`, `yard-top-v2`), and the 2.0 features (`v2-*`: the first frame of play with a trap, a mine and a gas can in view, the Hazmat's throw, fire on the ground and on characters, the bear trap, the landmine, a gas can going up, the knife in the left hand) |
 | `scenes/` | every scene, created in the Xogot editor: `arena.tscn`, `main.tscn`, `audio.tscn`, and `props/` (34 prop prefabs with collision, plus the gas can, bear trap and landmine), `actors/` (player, bandit, Hazmat, pickups), `weapons/` (14 weapons, grenade, rocket, the thrown gas tank), `fx/` (tracer, flash, impact, cartoon explosion, fire patch, burning), `ui/` |
-| `scripts/` | GDScript: one script per scene, the shared `weapons/weapon.gd`, and the `autoload/` singletons (`Game`, `Audio`) |
+| `scripts/` | GDScript: one script per scene, the shared `weapons/weapon.gd`, the `autoload/` singletons (`Game`, `Audio`), and `telemetry.gd`, the optional bridge to Sentry |
+| `addons/sentry/` | the Sentry Godot addon 2.5.1, untouched (native libraries for every platform) |
 | `materials/`, `env/`, `fx/`, `shaders/`, `ui/` | container colours and effect materials, the yard environment, particle materials and meshes, the shaders (damage vignette, cartoon flame, scorched ground, toon explosion balls), the UI theme |
 | `tests/editor/`, `tests/game/` | the structural suites (`xo test run`) and the behaviour suites run inside the live game (`xo game eval`) |
 | `tools/` | `gen_audio.py` (audio synthesiser and `--verify`), `compare.py` (concept comparisons and the value table), `check_menu.py`, `run_tests.sh` |

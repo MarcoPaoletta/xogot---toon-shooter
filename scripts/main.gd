@@ -29,8 +29,9 @@ func _load(path: String) -> void:
 	Engine.time_scale = 1.0
 	for c in slot.get_children():
 		c.queue_free()
-	var scene: Node = load(path).instantiate()
-	slot.add_child(scene)
+	Telemetry.with_span("scene.load", {"scene": path}, func() -> void:
+		var scene: Node = load(path).instantiate()
+		slot.add_child(scene))
 
 
 func _fade(to: float) -> Tween:
